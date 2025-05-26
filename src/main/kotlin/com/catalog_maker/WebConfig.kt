@@ -10,8 +10,8 @@ class WebConfig {
     fun corsConfigurer(): WebMvcConfigurer {
         return object : WebMvcConfigurer {
             override fun addCorsMappings(registry: CorsRegistry) {
-                registry.addMapping("/api/**")
-                    .allowedOrigins("https://v0-frontend-for-backend-replacemen-ji2p5zco7.vercel.app")
+                registry.addMapping("*")
+                    .allowedOrigins("https://v0-frontend-for-backend-replacemen-ji2p5zco7.vercel.app","https://v0-frontend-for-backend-replacemen-ji2p5zco7.vercel.app/")
                     .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                     .allowedHeaders("*")
             }
