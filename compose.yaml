@@ -1,13 +1,4 @@
 services:
-  postgres:
-    image: 'postgres:latest'
-    environment:
-      - 'POSTGRES_DB=kayla'
-      - 'POSTGRES_PASSWORD=root'
-      - 'POSTGRES_USER=root'
-    ports:
-      - '5432:5432'
-
   service:
     build:
       context: .
