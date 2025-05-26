@@ -1,4 +1,3 @@
-
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.web.servlet.config.annotation.CorsRegistry
@@ -10,8 +9,11 @@ class WebConfig {
     fun corsConfigurer(): WebMvcConfigurer {
         return object : WebMvcConfigurer {
             override fun addCorsMappings(registry: CorsRegistry) {
-                registry.addMapping("*")
-                    .allowedOrigins("https://v0-frontend-for-backend-replacemen-ji2p5zco7.vercel.app","https://v0-frontend-for-backend-replacemen-ji2p5zco7.vercel.app/")
+                registry.addMapping("/api/**")
+                    .allowedOrigins(
+                        "https://v0-frontend-for-backend-replacemen-ji2p5zco7.vercel.app",
+                        "https://v0-frontend-for-backend-replacemen-pgdgtpsgs.vercel.app"
+                    )
                     .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                     .allowedHeaders("*")
             }

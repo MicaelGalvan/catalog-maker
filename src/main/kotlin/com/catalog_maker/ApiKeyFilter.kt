@@ -9,9 +9,9 @@ import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
 import java.io.IOException
 
-
 @Component
 class ApiKeyFilter : OncePerRequestFilter() {
+
     @Value("\${api.key}")
     private val apiKey: String? = null
 
@@ -23,9 +23,10 @@ class ApiKeyFilter : OncePerRequestFilter() {
     ) {
         val key = request.getHeader("X-API-KEY")
 
-        if (apiKey != key) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED)
-            response.getWriter().write("Invalid API Key")
+        if (apiKey.isNullOrEmpty() || key != apiKey) {
+            response.status = HttpServletResponse.SC_UNAUTHORIZED
+            response.contentType = "application/json"
+            response.writer.write("""{"error":"Invalid API Key"}""")
             return
         }
 
