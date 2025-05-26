@@ -16,7 +16,7 @@ class WebConfig {
             allowedOrigins = listOf(
                 "https://v0-frontend-for-backend-replacemen-q4tpbn3tk.vercel.app",
                 "https://v0-frontend-for-backend-replacemen-q4tpbn3tk.vercel.app/",
-                "https://v0-frontend-for-backend-replacemen-pgdgtpsgs.vercel.app"
+                "https://v0-frontend-for-backend-replacemen.vercel.app"
             )
             allowedHeaders = listOf("*")
             allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "OPTIONS")
