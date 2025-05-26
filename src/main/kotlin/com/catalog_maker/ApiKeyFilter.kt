@@ -30,7 +30,7 @@ class ApiKeyFilter : OncePerRequestFilter() {
         if (apiKey.isNullOrEmpty() || key != apiKey) {
             response.status = HttpServletResponse.SC_UNAUTHORIZED
             response.contentType = "application/json"
-            response.writer.write("""{"error":"Invalid API Key"}""")
+            response.writer.write("{\"error\":\"Invalid API Key\"}")
             return
         }
 

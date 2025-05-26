@@ -7,5 +7,5 @@ import org.springframework.boot.runApplication
 class CatalogMakerApplication
 
 fun main(args: Array<String>) {
-	runApplication<CatalogMakerApplication>(*args)
+    runApplication<CatalogMakerApplication>(*args)
 }
