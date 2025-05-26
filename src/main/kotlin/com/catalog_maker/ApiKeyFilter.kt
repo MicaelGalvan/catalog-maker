@@ -21,8 +21,12 @@ class ApiKeyFilter : OncePerRequestFilter() {
         response: HttpServletResponse,
         filterChain: FilterChain
     ) {
-        val key = request.getHeader("X-API-KEY")
+        if (request.method.equals("OPTIONS", ignoreCase = true)) {
+            response.status = HttpServletResponse.SC_OK
+            return
+        }
 
+        val key = request.getHeader("X-API-KEY")
         if (apiKey.isNullOrEmpty() || key != apiKey) {
             response.status = HttpServletResponse.SC_UNAUTHORIZED
             response.contentType = "application/json"

@@ -9,11 +9,8 @@ class SecurityConfig {
     @Bean
     fun filterChain(http: HttpSecurity): SecurityFilterChain {
         http
-            .cors()  // Habilita el soporte CORS basado en WebConfig.kt
-            .and()
-            .csrf().disable() // Opcional: desactiva CSRF para APIs públicas
             .authorizeHttpRequests {
-                it.anyRequest().permitAll() // Permite todas las rutas sin autenticación
+                it.anyRequest().permitAll()
             }
 
         return http.build()
