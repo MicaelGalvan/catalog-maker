@@ -2,8 +2,8 @@ FROM gradle:8.10.1-jdk21 AS build
 
 WORKDIR /app
 
-COPY build.gradle.kts .
-COPY settings.gradle.kts .
+COPY build.gradle .
+COPY settings.gradle .
 
 COPY . .
 
