@@ -1,5 +1,7 @@
 package com.catalog_maker.products.infrastructure.repositories
 
+import com.catalog_maker.products.api.dtos.ImageDto
+import com.catalog_maker.products.api.dtos.ListProductDto
 import com.catalog_maker.products.domain.contracts.ProductRepository
 import com.catalog_maker.products.domain.models.Product
 import org.springframework.data.jpa.repository.Query
@@ -10,8 +12,18 @@ class PostgresProductRepository(
     val repo: JpaProductRepository
 ) : ProductRepository {
     override fun save(product: Product) = repo.save(product)
+
     @Query("SELECT p FROM Product p LEFT JOIN FETCH p.images WHERE p.id = :id")
     override fun findById(id: Long): Product? = repo.findById(id).orElse(null)
-    override fun findAll() : List<Product> = repo.findAll()
+    override fun findAll(): List<ListProductDto> {
+        return repo.findAll().map { product ->
+            ListProductDto(
+                id = product.id,
+                name = product.name,
+                description = product.description,
+                images = emptyList()
+            )
+        }
+    }
 }
 
