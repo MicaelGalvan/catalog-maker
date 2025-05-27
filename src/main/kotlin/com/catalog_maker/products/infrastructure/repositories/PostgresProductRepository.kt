@@ -10,8 +10,8 @@ class PostgresProductRepository(
     val repo: JpaProductRepository
 ) : ProductRepository {
     override fun save(product: Product) = repo.save(product)
+    @Query("SELECT p FROM Product p LEFT JOIN FETCH p.images WHERE p.id = :id")
     override fun findById(id: Long): Product? = repo.findById(id).orElse(null)
-    @Query("SELECT DISTINCT p FROM Product p LEFT JOIN FETCH p.images")
     override fun findAll() : List<Product> = repo.findAll()
 }
 

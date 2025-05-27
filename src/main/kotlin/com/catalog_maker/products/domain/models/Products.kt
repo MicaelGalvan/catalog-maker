@@ -20,13 +20,13 @@ class Product(
         orphanRemoval = true,
         fetch = FetchType.LAZY
     )
-    val images: MutableList<Image> = mutableListOf(),
+    val images: MutableList<Image>? = mutableListOf(),
 
 
 
 ) {
     fun addImage(img: Image) {
-        images += img.apply { product = this@Product }
+        images?.plusAssign(img.apply { product = this@Product })
     }
 }
 

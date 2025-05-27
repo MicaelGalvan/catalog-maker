@@ -44,7 +44,7 @@ class GenerateCatalogHandler(
                 CatalogProduct(
                     name = product.name,
                     description = product.description,
-                    imageUrl = product.images.firstOrNull()?.url ?: ""
+                    imageUrl = product.images?.firstOrNull()?.url ?: ""
                 )
             }
 

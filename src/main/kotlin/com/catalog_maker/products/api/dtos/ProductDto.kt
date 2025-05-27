@@ -8,7 +8,7 @@ data class ProductDto(val id: Long, val name: String, val description: String, v
             id          = p.id!!,
             name        = p.name,
             description = p.description,
-            imageUrls   = p.images.map { it.url }
+            imageUrls   = p.images?.map { it.url } ?: emptyList()
         )
     }
 }
