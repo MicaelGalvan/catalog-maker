@@ -21,7 +21,10 @@ class PostgresProductRepository(
                 id = product.id,
                 name = product.name,
                 description = product.description,
-                images = emptyList()
+                images = product.images?.map { ImageDto(
+                    it.id,
+                    url = it.url
+                ) } as List<ImageDto>
             )
         }
     }
