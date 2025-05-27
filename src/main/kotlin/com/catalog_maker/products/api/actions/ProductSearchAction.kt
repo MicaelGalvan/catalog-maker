@@ -6,6 +6,7 @@ import com.catalog_maker.products.infrastructure.services.ProductCategoryService
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
@@ -14,9 +15,9 @@ class ProductSearchAction(
     private val productCategoryService: ProductCategoryService
 ) {
 
-    @GetMapping("/search-by-name/{name}")
+    @GetMapping("/search")
     fun findProductsByName(
-        @PathVariable name: String
+        @RequestParam name: String
     ): List<Product> {
         return productCategoryService.findProductsByName(name)
     }
