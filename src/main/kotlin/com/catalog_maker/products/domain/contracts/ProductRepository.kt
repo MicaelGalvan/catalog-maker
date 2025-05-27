@@ -9,5 +9,5 @@ interface ProductRepository {
     fun save(product: Product): Product
     fun findById(id: Long): Product?
     fun findAll(pageable: Pageable): Page<ListProductDto>
-    fun findByNameContainingIgnoreCase(name: String): List<ListProductDto>
+    fun findByNameContainingIgnoreCase(name: String,pageable: Pageable): Page<ListProductDto>
 }

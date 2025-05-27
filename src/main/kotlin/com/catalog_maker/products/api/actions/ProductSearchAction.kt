@@ -3,6 +3,8 @@ package com.catalog_maker.products.api.actions
 
 import com.catalog_maker.products.api.dtos.ListProductDto
 import com.catalog_maker.products.infrastructure.services.ProductCategoryService
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -18,8 +20,12 @@ class ProductSearchAction(
     @GetMapping("/search")
     @Transactional(readOnly = true)
     fun findProductsByName(
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "50") size: Int,
         @RequestParam name: String
-    ): List<ListProductDto> {
-        return productCategoryService.findProductsByName(name)
+    ): Page<ListProductDto> {
+        val pageable = PageRequest.of(page, size)
+
+        return productCategoryService.findProductsByName(name,pageable)
     }
 }

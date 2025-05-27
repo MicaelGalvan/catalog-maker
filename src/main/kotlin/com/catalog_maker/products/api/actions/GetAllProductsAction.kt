@@ -20,7 +20,7 @@ class GetAllProductsAction(
     @Transactional(readOnly = true)
     fun getAllProducts(
         @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "20") size: Int
+        @RequestParam(defaultValue = "50") size: Int
     ): Page<ListProductDto> {
         val pageable = PageRequest.of(page, size)
         return productService.findAll(pageable)

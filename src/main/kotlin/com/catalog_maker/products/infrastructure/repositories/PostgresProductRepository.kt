@@ -33,8 +33,8 @@ class PostgresProductRepository(
         }
     }
 
-    override fun findByNameContainingIgnoreCase(name: String): List<ListProductDto> {
-        return repo.findByNameContainingIgnoreCase(name).map { product ->
+    override fun findByNameContainingIgnoreCase(name: String, pageable: Pageable): Page<ListProductDto> {
+        return repo.findByNameContainingIgnoreCase(name,pageable).map { product ->
             ListProductDto(
                 id = product.id,
                 name = product.name,

@@ -9,6 +9,8 @@ import com.catalog_maker.products.domain.contracts.ProductRepository
 import com.catalog_maker.products.domain.models.CategoryAssignment
 import com.catalog_maker.products.domain.models.Product
 import com.catalog_maker.products.infrastructure.repositories.CategoryProductAssignmentRepository
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 
 @Service
@@ -57,8 +59,8 @@ class ProductCategoryService(
     }
 
 
-    fun findProductsByName(name: String): List<ListProductDto> {
-        return productRepository.findByNameContainingIgnoreCase(name)
+    fun findProductsByName(name: String, pageable: Pageable): Page<ListProductDto> {
+        return productRepository.findByNameContainingIgnoreCase(name,pageable)
     }
 
 }
