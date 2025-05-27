@@ -2,10 +2,12 @@ package com.catalog_maker.products.domain.contracts
 
 import com.catalog_maker.products.api.dtos.ListProductDto
 import com.catalog_maker.products.domain.models.Product
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 
 interface ProductRepository {
     fun save(product: Product): Product
     fun findById(id: Long): Product?
-    fun findAll(): List<ListProductDto>
-    fun findByNameContainingIgnoreCase(name: String): List<Product>
+    fun findAll(pageable: Pageable): Page<ListProductDto>
+    fun findByNameContainingIgnoreCase(name: String): List<ListProductDto>
 }

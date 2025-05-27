@@ -4,6 +4,7 @@ import com.catalog_maker.categories.api.dtos.RelatedEntityType
 import com.catalog_maker.categories.domain.contracts.CategoryHierarchyQueryService
 import com.catalog_maker.categories.domain.contracts.CategoryRepository
 import com.catalog_maker.categories.domain.models.Category
+import com.catalog_maker.products.api.dtos.ListProductDto
 import com.catalog_maker.products.domain.contracts.ProductRepository
 import com.catalog_maker.products.domain.models.CategoryAssignment
 import com.catalog_maker.products.domain.models.Product
@@ -56,7 +57,7 @@ class ProductCategoryService(
     }
 
 
-    fun findProductsByName(name: String): List<Product> {
+    fun findProductsByName(name: String): List<ListProductDto> {
         return productRepository.findByNameContainingIgnoreCase(name)
     }
 

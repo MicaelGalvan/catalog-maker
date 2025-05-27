@@ -4,6 +4,8 @@ import com.catalog_maker.products.api.dtos.ImageDto
 import com.catalog_maker.products.api.dtos.ListProductDto
 import com.catalog_maker.products.domain.contracts.ProductRepository
 import com.catalog_maker.products.domain.models.Product
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 
@@ -15,8 +17,24 @@ class PostgresProductRepository(
 
     @Query("SELECT p FROM Product p LEFT JOIN FETCH p.images WHERE p.id = :id")
     override fun findById(id: Long): Product? = repo.findById(id).orElse(null)
-    override fun findAll(): List<ListProductDto> {
-        return repo.findAll().map { product ->
+    override fun findAll(pageable: Pageable): Page<ListProductDto> {
+        return repo.findAll(pageable).map { product ->
+            ListProductDto(
+                id = product.id,
+                name = product.name,
+                description = product.description,
+                images = product.images?.map { image ->
+                    ImageDto(
+                        id = image.id,
+                        url = image.url
+                    )
+                } ?: emptyList()
+            )
+        }
+    }
+
+    override fun findByNameContainingIgnoreCase(name: String): List<ListProductDto> {
+        return repo.findByNameContainingIgnoreCase(name).map { product ->
             ListProductDto(
                 id = product.id,
                 name = product.name,
@@ -27,10 +45,6 @@ class PostgresProductRepository(
                 ) } as List<ImageDto>
             )
         }
-    }
-
-    override fun findByNameContainingIgnoreCase(name: String): List<Product> {
-        return repo.findByNameContainingIgnoreCase(name)
     }
 }
 

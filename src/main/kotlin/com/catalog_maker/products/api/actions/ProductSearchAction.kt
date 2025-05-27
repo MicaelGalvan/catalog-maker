@@ -1,6 +1,7 @@
 package com.catalog_maker.products.api.actions
 
 
+import com.catalog_maker.products.api.dtos.ListProductDto
 import com.catalog_maker.products.domain.models.Product
 import com.catalog_maker.products.infrastructure.services.ProductCategoryService
 import org.springframework.web.bind.annotation.GetMapping
@@ -18,7 +19,7 @@ class ProductSearchAction(
     @GetMapping("/search")
     fun findProductsByName(
         @RequestParam name: String
-    ): List<Product> {
+    ): List<ListProductDto> {
         return productCategoryService.findProductsByName(name)
     }
 }
