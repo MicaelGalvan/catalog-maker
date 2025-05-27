@@ -28,5 +28,9 @@ class PostgresProductRepository(
             )
         }
     }
+
+    override fun findByNameContainingIgnoreCase(name: String): List<Product> {
+        return repo.findByNameContainingIgnoreCase(name)
+    }
 }
 

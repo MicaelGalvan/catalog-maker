@@ -7,4 +7,5 @@ interface ProductRepository {
     fun save(product: Product): Product
     fun findById(id: Long): Product?
     fun findAll(): List<ListProductDto>
+    fun findByNameContainingIgnoreCase(name: String): List<Product>
 }

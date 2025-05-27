@@ -55,4 +55,9 @@ class ProductCategoryService(
         return productIds.mapNotNull { productRepository.findById(it) }
     }
 
+
+    fun findProductsByName(name: String): List<Product> {
+        return productRepository.findByNameContainingIgnoreCase(name)
+    }
+
 }
