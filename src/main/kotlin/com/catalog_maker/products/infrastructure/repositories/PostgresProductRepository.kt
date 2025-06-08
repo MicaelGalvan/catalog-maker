@@ -141,14 +141,7 @@ class PostgresProductRepository(
     }
 
     override fun findAllByIdWithImages(ids: List<Long>): List<ListProductDto> {
-        return repo.findAllByIdWithImages(ids).map { product ->
-            val categoryIds = categoryProductAssignmentRepository.findByRelatedEntityIdAndRelatedEntityType(
-                product.id!!.toString(),
-                RelatedEntityType.PRODUCT
-            ).map { it.category.categoryId }
-
-            val categories = categoryRepository.findByCategoryIdIn(categoryIds)
-
+        return repo.findAllByIdWithImages(ids.toList()).map { product ->
             ListProductDto(
                 id = product.id,
                 name = product.name,
@@ -158,8 +151,7 @@ class PostgresProductRepository(
                         it.id,
                         url = it.url
                     )
-                } as List<ImageDto>,
-                categories = categories
+                } as List<ImageDto>
             )
         }
     }
