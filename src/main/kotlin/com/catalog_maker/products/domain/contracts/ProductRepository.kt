@@ -11,5 +11,6 @@ interface ProductRepository {
     fun findAll(pageable: Pageable): Page<ListProductDto>
     fun findAllWithImages() : List<Product>
     fun findByIdWithImages(id: Long): Product
+    fun findAllByIdWithImages(ids: List<Long>): List<Product>
     fun findByNameContainingIgnoreCase(name: String,pageable: Pageable): Page<ListProductDto>
 }

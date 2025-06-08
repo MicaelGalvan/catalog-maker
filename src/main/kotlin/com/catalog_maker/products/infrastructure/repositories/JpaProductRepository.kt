@@ -15,4 +15,7 @@ interface JpaProductRepository : JpaRepository<Product, Long> {
 
     @Query("SELECT DISTINCT p FROM Product p LEFT JOIN FETCH p.images WHERE p.id = :id")
     fun findByIdWithImages(id: Long): Product
+
+    @Query("SELECT DISTINCT p FROM Product p LEFT JOIN FETCH p.images WHERE p.id IN :ids")
+    fun findAllByIdWithImages(ids: List<Long>): List<Product>
 }
