@@ -1,5 +1,6 @@
 package com.catalog_maker.products.api.actions
 
+import com.catalog_maker.products.api.dtos.ListProductDto
 import com.catalog_maker.products.domain.contracts.ProductRepository
 import com.catalog_maker.products.domain.models.Product
 import org.springframework.transaction.annotation.Transactional
@@ -18,7 +19,7 @@ class GetProductAction(
     @Transactional(readOnly = true)
     fun getProduct(
         @PathVariable("id") id: Long
-    ): Product? {
+    ): ListProductDto? {
         return productService.findById(id)
     }
 }

@@ -7,11 +7,11 @@ import org.springframework.data.domain.Pageable
 
 interface ProductRepository {
     fun save(product: Product): Product
-    fun findById(id: Long): Product?
+    fun findById(id: Long): ListProductDto?
     fun findAll(pageable: Pageable): Page<ListProductDto>
-    fun findAllWithImages() : List<Product>
-    fun findByIdWithImages(id: Long): Product
-    fun findAllByIdWithImages(ids: List<Long>): List<Product>
+    fun findAllWithImages() : List<ListProductDto>
+    fun findByIdWithImages(id: Long): ListProductDto
+    fun findAllByIdWithImages(ids: List<Long>): List<ListProductDto>
     fun findByNameContainingIgnoreCase(name: String,pageable: Pageable): Page<ListProductDto>
     fun deleteById(id: Long)
 }
