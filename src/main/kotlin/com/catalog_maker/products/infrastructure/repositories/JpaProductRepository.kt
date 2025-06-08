@@ -4,7 +4,15 @@ import com.catalog_maker.products.domain.models.Product
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
 
 interface JpaProductRepository : JpaRepository<Product, Long> {
     fun findByNameContainingIgnoreCase(name: String, pageable: Pageable): Page<Product>
+
+    @Query("SELECT DISTINCT p FROM Product p LEFT JOIN FETCH p.images")
+    fun findAllWithImages(): List<Product>
+
+
+    @Query("SELECT DISTINCT p FROM Product p LEFT JOIN FETCH p.images WHERE p.id = :id")
+    fun findByIdWithImages(id: Long): Product
 }

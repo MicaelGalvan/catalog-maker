@@ -36,7 +36,7 @@ class GenerateCatalogHandler(
             )
 
             val productIds = assignments.mapNotNull { it.relatedEntityId.toLongOrNull() }.distinct()
-            val products = productIds.mapNotNull { productRepository.findById(it) }
+            val products = productIds.map { productRepository.findByIdWithImages(it) }
 
             if (products.isEmpty()) return@mapNotNull null
 
