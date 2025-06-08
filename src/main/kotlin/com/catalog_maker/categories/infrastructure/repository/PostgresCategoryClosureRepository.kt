@@ -38,4 +38,8 @@ class PostgresCategoryClosureRepository(
     override fun save(closure: CategoryClosure) {
         repository.save(closure)
     }
+
+    override fun findAllPairs(): List<CategoryClosure> {
+        return repository.findAllPairs()
+    }
 }

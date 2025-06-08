@@ -12,4 +12,5 @@ interface CategoryClosureRepository {
     fun saveAll(closures: List<CategoryClosure>)
     fun findAll(): List<CategoryClosure>
     fun save(closure: CategoryClosure)
+    fun findAllPairs(): List<CategoryClosure>
 }

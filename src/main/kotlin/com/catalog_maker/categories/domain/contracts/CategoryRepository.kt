@@ -15,4 +15,5 @@ interface CategoryRepository {
     fun save(category: Category): Category
     fun delete(category: Category)
     fun findByCategoryIdIn(categoryIds: List<String>): List<Category>
+    fun findAllWithAttributes(): List<Category>
 }

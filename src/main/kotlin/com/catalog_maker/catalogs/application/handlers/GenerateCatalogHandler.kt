@@ -4,6 +4,7 @@ import com.catalog_maker.catalogs.domain.contracts.CatalogService
 import com.catalog_maker.catalogs.domain.models.CatalogCategorySection
 import com.catalog_maker.catalogs.domain.models.CatalogProduct
 import com.catalog_maker.categories.api.dtos.RelatedEntityType
+import com.catalog_maker.categories.domain.contracts.CategoryClosureRepository
 import com.catalog_maker.categories.domain.contracts.CategoryHierarchyQueryService
 import com.catalog_maker.categories.domain.contracts.CategoryRepository
 import com.catalog_maker.products.domain.contracts.ProductRepository
@@ -16,61 +17,49 @@ class GenerateCatalogHandler(
     private val productRepository: ProductRepository,
     private val categoryRepository: CategoryRepository,
     private val categoryAssignmentRepository: CategoryProductAssignmentRepository,
-    private val categoryHierarchyQueryService: CategoryHierarchyQueryService,
+    private val categoryClosureRepository: CategoryClosureRepository,
     private val catalogService: CatalogService
 ) {
     fun handle(): ByteArrayOutputStream {
-        val allCategories = categoryRepository.findAll()
-        val sortedCategories = allCategories.sortedBy { it.sortOrder }
-        val categoryMap = allCategories.associateBy { it.categoryId }
+        // 1) Categorías + atributos
+        val categories = categoryRepository.findAllWithAttributes()
+        val sortedCategories = categories.sortedBy { it.sortOrder }
+        val categoryByCatId = categories.associateBy { it.categoryId }
 
-        // Map<CategoryId, List<DescendantCategoryId>>
-        val descendantsByCategoryId = sortedCategories.associate { category ->
-            val descendantIds = categoryHierarchyQueryService.getDescendantCategoryIds(category.categoryId)
-            category.categoryId to descendantIds
-        }
+        // 2) Tabla de cierres completa → mapa ancestor → [descendants]
+        val closures = categoryClosureRepository.findAllPairs()
+        val descendantsByCatId = closures
+            .groupBy { it.ancestorCategoryId }
+            .mapValues { it.value.map { cc -> cc.descendantCategoryId } }
 
-        // Obtener TODOS los assignments una sola vez
-        val allAssignments = categoryAssignmentRepository.findAllByRelatedEntityType(RelatedEntityType.PRODUCT)
+        // 3) Asignaciones de producto → DTO ligeros
+        val assignmentDtos = categoryAssignmentRepository
+            .findAllProductAssignments(RelatedEntityType.PRODUCT)
+        val assignmentsByCatPk = assignmentDtos
+            .groupBy { it.categoryId }
 
-        // Agrupar assignments por categoryId
-        val assignmentsByCategoryId = allAssignments.groupBy { it.category.id }
+        // 4) Productos + imágenes
+        val productIds = assignmentDtos.map { it.productId }.distinct()
+        val products = productRepository.findAllByIdWithImages(productIds)
+        val productsById = products.associateBy { it.id }
 
-        // Obtener todos los productIds únicos de todos los assignments
-        val allProductIds = allAssignments.mapNotNull { it.relatedEntityId.toLongOrNull() }.distinct()
+        // 5) Construir secciones en memoria
+        val sections = sortedCategories.mapNotNull { cat ->
+            // IDs internos de categoría + sus descendientes
+            val descIds = descendantsByCatId[cat.categoryId].orEmpty()
+            val allCatPk = listOf(cat.id!!) +
+                    descIds.mapNotNull { categoryByCatId[it]?.id }
 
-        // Cargar todos los productos con imágenes en una sola query
-        val allProducts = productRepository.findAllByIdWithImages(allProductIds)
-        val productsById = allProducts.associateBy { it.id }
-
-        // Construir secciones
-        val sections = sortedCategories.mapNotNull { category ->
-            val descendantIds = descendantsByCategoryId[category.categoryId] ?: emptyList()
-            val fullCategoryIds = listOf(category.id!!) + descendantIds.mapNotNull { categoryMap[it]?.id }
-
-            // Obtener assignments de esas categorías
-            val assignments = fullCategoryIds.flatMap { assignmentsByCategoryId[it] ?: emptyList() }
-
-            // Obtener los productos
-            val catalogProducts = assignments
-                .mapNotNull { it.relatedEntityId.toLongOrNull() }
-                .distinct()
-                .mapNotNull { productsById[it] }
-                .map { product ->
-                    CatalogProduct(
-                        name = product.name,
-                        description = product.description,
-                        imageUrl = product.images.firstOrNull()?.url ?: ""
-                    )
+            // Todas las asignaciones para este “sub-árbol”
+            val prods = allCatPk
+                .flatMap { assignmentsByCatPk[it].orEmpty() }.mapNotNull { productsById[it.productId] }
+                .distinctBy { it.id }
+                .map { p ->
+                    CatalogProduct(p.name, p.description, p.images.firstOrNull()?.url.orEmpty())
                 }
 
-            if (catalogProducts.isEmpty()) return@mapNotNull null
-
-            CatalogCategorySection(
-                categoryName = category.name,
-                order = category.sortOrder,
-                products = catalogProducts
-            )
+            if (prods.isEmpty()) null
+            else CatalogCategorySection(cat.name, cat.sortOrder, prods)
         }
 
         return catalogService.generatePdf(sections)

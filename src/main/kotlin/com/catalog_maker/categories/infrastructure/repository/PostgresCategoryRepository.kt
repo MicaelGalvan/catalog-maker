@@ -44,4 +44,8 @@ class PostgresCategoryRepository(
     override fun save(category: Category): Category {
         return repository.save(category)
     }
+
+    override fun findAllWithAttributes(): List<Category> {
+        return repository.findAllWithAttributes()
+    }
 }
