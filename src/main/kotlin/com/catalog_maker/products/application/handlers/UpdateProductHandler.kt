@@ -6,12 +6,14 @@ import com.catalog_maker.products.domain.contracts.ProductRepository
 import com.catalog_maker.products.domain.models.Image
 import com.catalog_maker.products.domain.models.Product
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 @Service
 class UpdateProductHandler(
     private val productRepo: ProductRepository,
     private val imageStorage: ImageStorageService
 ) {
+    @Transactional
     fun handle(command: UpdateProductCommand): Product {
         val product = productRepo.findById(command.id)
         if (product == null) {

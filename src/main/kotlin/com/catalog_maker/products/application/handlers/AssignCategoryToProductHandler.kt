@@ -9,6 +9,7 @@ import com.catalog_maker.products.domain.contracts.ProductRepository
 import com.catalog_maker.products.domain.models.Product
 import com.catalog_maker.products.infrastructure.repositories.CategoryProductAssignmentRepository
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 @Service
 class AssignCategoryToProductHandler(
@@ -16,6 +17,7 @@ class AssignCategoryToProductHandler(
     private val categoryRepository: CategoryRepository,
     private val categoryAssignmentRepository: CategoryProductAssignmentRepository
 ) {
+    @Transactional
     fun handle(command: AssignCategoryToProductCommand): CategoryAssignment {
         val product: Product? = productRepository.findById(command.productId)
 
