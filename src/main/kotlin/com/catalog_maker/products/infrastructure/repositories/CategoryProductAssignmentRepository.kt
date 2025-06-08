@@ -16,4 +16,9 @@ interface CategoryProductAssignmentRepository : JpaRepository<CategoryAssignment
     ): List<CategoryAssignment>
 
     fun findAllByRelatedEntityType(relatedEntityType: RelatedEntityType): List<CategoryAssignment>
+
+    fun findByRelatedEntityIdInAndRelatedEntityType(
+        relatedEntityIds: List<String>,
+        relatedEntityType: RelatedEntityType
+    ) : List<CategoryAssignment>
 }

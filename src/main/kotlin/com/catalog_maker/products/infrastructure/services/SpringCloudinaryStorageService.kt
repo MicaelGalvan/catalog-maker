@@ -5,6 +5,7 @@ import com.cloudinary.Cloudinary
 import com.cloudinary.utils.ObjectUtils
 import org.springframework.stereotype.Service
 import org.springframework.web.multipart.MultipartFile
+import java.util.UUID
 
 
 @Service
@@ -13,17 +14,16 @@ class SpringCloudinaryStorageService(
 ) : ImageStorageService {
 
     override fun store(file: MultipartFile, productId: Long): String {
-        // Creamos un folder por producto para orden
         val folder = "products/$productId"
-        // Opciones: carpeta, uso de identificador aleatorio, formato original
+        val uniqueFilename = UUID.randomUUID().toString()
+
         val uploadOptions = ObjectUtils.asMap(
             "folder", folder,
-            "use_filename", true,
-            "unique_filename", false,
+            "public_id", uniqueFilename,
             "overwrite", false
         )
+
         val result = cloudinary.uploader().upload(file.bytes, uploadOptions)
-        // Devuelve la URL segura (https)
         return result["secure_url"] as String
     }
 }
