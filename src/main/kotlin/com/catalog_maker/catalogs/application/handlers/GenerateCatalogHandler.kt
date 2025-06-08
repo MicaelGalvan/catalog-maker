@@ -34,9 +34,15 @@ class GenerateCatalogHandler(
                 categoryIds,
                 RelatedEntityType.PRODUCT
             )
+            println("assignments")
+            println(assignments)
 
             val productIds = assignments.mapNotNull { it.relatedEntityId.toLongOrNull() }.distinct()
+            println("productIds")
+            println(productIds)
             val products = productRepository.findAllByIdWithImages(productIds)
+            println("products")
+            println(products)
 
             if (products.isEmpty()) return@mapNotNull null
 
@@ -44,10 +50,11 @@ class GenerateCatalogHandler(
                 CatalogProduct(
                     name = product.name,
                     description = product.description,
-                    imageUrl = product.images?.firstOrNull()?.url ?: ""
+                    imageUrl = product.images.firstOrNull()?.url ?: ""
                 )
             }
-
+            println("catalogProducts")
+            println(catalogProducts)
             CatalogCategorySection(
                 categoryName = category.name,
                 order = category.sortOrder,
