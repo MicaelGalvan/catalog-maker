@@ -39,7 +39,7 @@ class ProductCategoryService(
     }
 
 
-    fun getProductsByCategoryAndDescendants(rootCategoryId: Long): List<Product> {
+    fun getProductsByCategoryAndDescendants(rootCategoryId: Long): List<ListProductDto> {
         val rootCategory = categoryRepository.findById(rootCategoryId)
             .orElseThrow { IllegalArgumentException("Category not found") }
 

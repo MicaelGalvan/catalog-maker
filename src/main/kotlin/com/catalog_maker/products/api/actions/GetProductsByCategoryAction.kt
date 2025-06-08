@@ -1,5 +1,6 @@
 package com.catalog_maker.products.api.actions
 
+import com.catalog_maker.products.api.dtos.ListProductDto
 import com.catalog_maker.products.domain.models.Product
 import com.catalog_maker.products.infrastructure.services.ProductCategoryService
 import org.springframework.transaction.annotation.Transactional
@@ -18,7 +19,7 @@ class GetProductsByCategoryAction(
     @GetMapping("/by-category/{categoryId}")
     fun getProductsByCategoryWithDescendants(
         @PathVariable categoryId: Long
-    ): List<Product> {
+    ): List<ListProductDto> {
         val products = productCategoryService.getProductsByCategoryAndDescendants(categoryId)
         return products
     }
