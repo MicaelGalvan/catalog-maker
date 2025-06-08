@@ -1,9 +1,7 @@
 package com.catalog_maker.products.api.actions
 
 import com.catalog_maker.products.api.dtos.ProductDto
-import com.catalog_maker.products.application.commands.CreateProductCommand
 import com.catalog_maker.products.application.commands.UpdateProductCommand
-import com.catalog_maker.products.application.handlers.CreateProductHandler
 import com.catalog_maker.products.application.handlers.UpdateProductHandler
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity

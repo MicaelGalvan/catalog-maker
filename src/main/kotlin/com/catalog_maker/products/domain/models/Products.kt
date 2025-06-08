@@ -18,7 +18,7 @@ class Product(
         mappedBy = "product",
         cascade = [CascadeType.ALL],
         orphanRemoval = true,
-        fetch = FetchType.LAZY
+        fetch = FetchType.EAGER
     )
     val images: MutableList<Image>? = mutableListOf(),
 
