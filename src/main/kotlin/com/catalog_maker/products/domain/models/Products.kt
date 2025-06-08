@@ -1,6 +1,7 @@
 package com.catalog_maker.products.domain.models
 
 import com.catalog_maker.categories.domain.models.Category
+import com.fasterxml.jackson.annotation.JsonManagedReference
 import jakarta.persistence.*
 
 
@@ -14,6 +15,7 @@ class Product(
     @Column(length = 1000) var description: String,
 
 
+    @JsonManagedReference
     @OneToMany(
         mappedBy = "product",
         cascade = [CascadeType.ALL],
