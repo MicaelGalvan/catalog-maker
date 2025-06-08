@@ -14,8 +14,6 @@ class WebConfig {
         val config = CorsConfiguration().apply {
             allowCredentials = true
             allowedOrigins = listOf(
-                "https://v0-frontend-for-backend-replacemen-q4tpbn3tk.vercel.app",
-                "https://v0-frontend-for-backend-replacemen-q4tpbn3tk.vercel.app/",
                 "https://v0-frontend-for-backend-replacemen.vercel.app"
             )
             allowedHeaders = listOf("*")
@@ -23,7 +21,7 @@ class WebConfig {
         }
 
         val source = UrlBasedCorsConfigurationSource().apply {
-            registerCorsConfiguration("/api/**", config)
+            registerCorsConfiguration("/**", config)
         }
 
         return CorsFilter(source)
