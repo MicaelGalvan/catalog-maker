@@ -57,5 +57,9 @@ class PostgresProductRepository(
     override fun findAllByIdWithImages(ids: List<Long>): List<Product> {
         return repo.findAllByIdWithImages(ids)
     }
+
+    override fun deleteById(id: Long) {
+        repo.deleteById(id)
+    }
 }
 
