@@ -24,6 +24,7 @@ class PostgresProductRepository(
     @Query("SELECT p FROM Product p LEFT JOIN FETCH p.images WHERE p.id = :id")
     override fun findById(id: Long): ListProductDto? {
         return repo.findById(id).orElse(null).let { product ->
+            if(product?.id == null) return null
             val categoryIds = categoryProductAssignmentRepository.findByRelatedEntityIdAndRelatedEntityType(
                 product.id!!.toString(),
                 RelatedEntityType.PRODUCT

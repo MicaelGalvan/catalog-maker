@@ -22,6 +22,7 @@ class GetCategoryHierarchyHandler(
             categoryTree[category.categoryId] = CategoryNode(
                 id = category.categoryId,
                 name = category.name,
+                sortOrder = category.sortOrder,
                 children = mutableListOf()
             )
         }
