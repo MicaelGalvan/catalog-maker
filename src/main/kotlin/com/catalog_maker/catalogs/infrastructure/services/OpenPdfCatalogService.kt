@@ -91,7 +91,10 @@ class OpenPdfCatalogService : CatalogService {
                         scaleToFit(defaultImageSize, defaultImageSize)
                     }
                 } catch (_: Exception) {
-                    Image.getInstance("images/default.png").apply {
+                    val fallbackStream = javaClass.getResourceAsStream("/images/default.png")
+                        ?: throw RuntimeException("Imagen por defecto no encontrada en /images/default.png")
+
+                    Image.getInstance(fallbackStream.readBytes()).apply {
                         alignment = Image.ALIGN_CENTER
                         scaleToFit(defaultImageSize, defaultImageSize)
                     }
@@ -134,6 +137,7 @@ class OpenPdfCatalogService : CatalogService {
 
     private fun convertWebPToPng(url: URL): ByteArray {
         return try {
+            ImageIO.scanForPlugins()
             val img: BufferedImage = ImageIO.read(url)
             val outStream = ByteArrayOutputStream()
             ImageIO.write(img, "png", outStream)
