@@ -2,6 +2,7 @@ package com.catalog_maker.products.domain.models
 
 import com.catalog_maker.categories.api.dtos.RelatedEntityType
 import com.catalog_maker.categories.domain.models.Category
+import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
@@ -27,5 +28,8 @@ data class CategoryAssignment(
 
     val relatedEntityId: String,
     @Enumerated(EnumType.STRING)
-    val relatedEntityType: RelatedEntityType
+    val relatedEntityType: RelatedEntityType,
+
+    @Column(name = "entity_order")
+    var entityOrder: Int = 0
 )

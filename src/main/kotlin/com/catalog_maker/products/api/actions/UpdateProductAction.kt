@@ -18,7 +18,7 @@ class UpdateProductAction(
     fun update(
         @PathVariable id: Long,
         @RequestParam name: String,
-        @RequestParam description: String,
+        @RequestParam description: String? = "",
         @RequestPart(required = false) images: List<MultipartFile>?
     ): ResponseEntity<ProductDto> {
         val cmd = UpdateProductCommand(id, name, description, images ?: emptyList())

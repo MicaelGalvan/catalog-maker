@@ -27,11 +27,12 @@ interface CategoryProductAssignmentRepository : JpaRepository<CategoryAssignment
     @Query("""
     SELECT new com.catalog_maker.products.infrastructure.dto.AssignmentDTO(
       ca.category.id,
-      CAST(ca.relatedEntityId AS long) 
+      CAST(ca.relatedEntityId AS long),
+      ca.entityOrder
     )
     FROM CategoryAssignment ca
     WHERE ca.relatedEntityType = :type
-  """)
+""")
     fun findAllProductAssignments(type: RelatedEntityType): List<AssignmentDTO>
 
 }

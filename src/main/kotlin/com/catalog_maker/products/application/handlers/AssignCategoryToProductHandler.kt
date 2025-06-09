@@ -17,32 +17,42 @@ class AssignCategoryToProductHandler(
     fun handle(command: AssignCategoryToProductCommand) {
         val productIdStr = command.productId.toString()
 
-        // Obtener asignaciones actuales del producto
+        // Obtener asignaciones actuales
         val currentAssignments = categoryAssignmentRepository.findByRelatedEntityIdAndRelatedEntityType(
             productIdStr,
             RelatedEntityType.PRODUCT
         )
 
-        // Categorías que queremos mantener asignadas
-        val newCategoryIds = command.categoryIds.toSet()
+        val newAssignmentsMap = command.categories.associateBy { it.categoryId }
 
-        // Eliminar asignaciones que NO están en newCategoryIds
-        currentAssignments.filter { it.category.categoryId !in newCategoryIds }
+        // Eliminar asignaciones que ya no están
+        currentAssignments
+            .filter { it.category.categoryId !in newAssignmentsMap.keys }
             .forEach { categoryAssignmentRepository.delete(it) }
 
-        // Obtener las categorías que faltan por asignar
         val currentCategoryIds = currentAssignments.map { it.category.categoryId }.toSet()
-        val categoryIdsToAdd = newCategoryIds - currentCategoryIds
+        val newCategoryIds = newAssignmentsMap.keys
 
-        // Buscar categorías nuevas y asignarlas
-        val categoriesToAdd = categoryRepository.findByCategoryIdIn(categoryIdsToAdd.toList())
-        categoriesToAdd.forEach { category ->
-            val assignment = CategoryAssignment(
-                category = category,
-                relatedEntityId = productIdStr,
-                relatedEntityType = RelatedEntityType.PRODUCT
-            )
-            categoryAssignmentRepository.save(assignment)
+        // Agregar o actualizar
+        val categoriesToHandle = categoryRepository.findByCategoryIdIn(newCategoryIds.toList())
+        categoriesToHandle.forEach { category ->
+            val dto = newAssignmentsMap[category.categoryId] ?: return@forEach
+            val existing = currentAssignments.find { it.category.categoryId == category.categoryId }
+
+            if (existing != null) {
+                // Actualizar orden si ya existe
+                existing.entityOrder = dto.entityOrder
+                categoryAssignmentRepository.save(existing)
+            } else {
+                // Crear nuevo assignment
+                val newAssignment = CategoryAssignment(
+                    category = category,
+                    relatedEntityId = productIdStr,
+                    relatedEntityType = RelatedEntityType.PRODUCT,
+                    entityOrder = dto.entityOrder
+                )
+                categoryAssignmentRepository.save(newAssignment)
+            }
         }
     }
 }

@@ -5,7 +5,6 @@ import com.catalog_maker.catalogs.domain.models.CatalogCategorySection
 import com.catalog_maker.catalogs.domain.models.CatalogProduct
 import com.catalog_maker.categories.api.dtos.RelatedEntityType
 import com.catalog_maker.categories.domain.contracts.CategoryClosureRepository
-import com.catalog_maker.categories.domain.contracts.CategoryHierarchyQueryService
 import com.catalog_maker.categories.domain.contracts.CategoryRepository
 import com.catalog_maker.products.domain.contracts.ProductRepository
 import com.catalog_maker.products.infrastructure.repositories.CategoryProductAssignmentRepository
@@ -50,13 +49,12 @@ class GenerateCatalogHandler(
             val allCatPk = listOf(cat.id!!) +
                     descIds.mapNotNull { categoryByCatId[it]?.id }
 
-            // Todas las asignaciones para este “sub-árbol”
             val prods = allCatPk
-                .flatMap { assignmentsByCatPk[it].orEmpty() }.mapNotNull { productsById[it.productId] }
+                .flatMap { assignmentsByCatPk[it].orEmpty() }
+                .sortedBy { it.entityOrder }
+                .mapNotNull { productsById[it.productId] }
                 .distinctBy { it.id }
-                .map { p ->
-                    CatalogProduct(p.name, p.description, p.images.firstOrNull()?.url.orEmpty())
-                }
+                .map { p -> CatalogProduct(p.name, p.description, p.images.firstOrNull()?.url.orEmpty()) }
 
             if (prods.isEmpty()) null
             else CatalogCategorySection(cat.name, cat.sortOrder, prods)

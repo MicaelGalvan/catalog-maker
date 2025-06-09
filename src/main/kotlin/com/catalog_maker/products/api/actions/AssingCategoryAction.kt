@@ -19,8 +19,10 @@ class AssingCategoryAction(
     fun assignCategory(
         @RequestBody assignCategoriesRequest: AssignCategoriesRequest
     ): ResponseEntity<Unit> {
-        val command =
-            AssignCategoryToProductCommand(assignCategoriesRequest.productId, assignCategoriesRequest.categoryIds)
+        val command = AssignCategoryToProductCommand(
+            assignCategoriesRequest.productId,
+            assignCategoriesRequest.categories
+        )
         assignCategoryToProductHandler.handle(command)
         return ResponseEntity.ok().build()
     }

@@ -25,11 +25,11 @@ class UpdateProductHandler(
         val productToUpdate = Product(
             id = product.id,
             name = command.name,
-            description = command.description,
+            description = command.description ?: "",
             images = convertedImages
         )
         productToUpdate.name = command.name
-        productToUpdate.description = command.description
+        productToUpdate.description = command.description ?: ""
 
         // Eliminar imágenes existentes (opcional según lógica de negocio)
         productToUpdate.images?.clear()

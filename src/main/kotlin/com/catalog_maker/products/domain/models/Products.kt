@@ -12,7 +12,7 @@ class Product(
 
     @Column(nullable = false) var name: String,
 
-    @Column(length = 1000) var description: String,
+    @Column(length = 1000) var description: String? = "",
 
 
     @JsonManagedReference

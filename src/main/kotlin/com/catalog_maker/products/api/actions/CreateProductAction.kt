@@ -17,7 +17,7 @@ class CreateProductAction(
     @PostMapping(consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun create(
         @RequestParam name: String,
-        @RequestParam description: String,
+        @RequestParam description: String? = "",
         @RequestPart images: List<MultipartFile>
     ): ResponseEntity<ProductDto> {
         val cmd = CreateProductCommand(name, description, images)
