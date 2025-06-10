@@ -148,8 +148,9 @@ class OpenPdfCatalogService : CatalogService {
             try {
                 ImageIO.scanForPlugins()
                 val img: BufferedImage = ImageIO.read(URL(url))
+                val resized = resizeImage(img, 150, 150)  // 150x150 max
                 ByteArrayOutputStream().use { out ->
-                    ImageIO.write(img, "png", out)
+                    ImageIO.write(resized, "png", out)
                     out.toByteArray()
                 }
             } catch (_: Exception) {
@@ -157,4 +158,19 @@ class OpenPdfCatalogService : CatalogService {
             }
         }
     }
+
+    private fun resizeImage(image: BufferedImage, maxWidth: Int, maxHeight: Int): BufferedImage {
+        val width = image.width
+        val height = image.height
+        val scale = minOf(maxWidth.toFloat() / width, maxHeight.toFloat() / height, 1f)
+        val newWidth = (width * scale).toInt()
+        val newHeight = (height * scale).toInt()
+
+        val resized = BufferedImage(newWidth, newHeight, BufferedImage.TYPE_INT_ARGB)
+        val g2d = resized.createGraphics()
+        g2d.drawImage(image, 0, 0, newWidth, newHeight, null)
+        g2d.dispose()
+        return resized
+    }
+
 }
