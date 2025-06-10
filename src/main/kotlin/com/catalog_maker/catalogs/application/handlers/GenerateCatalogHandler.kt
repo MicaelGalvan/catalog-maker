@@ -20,45 +20,39 @@ class GenerateCatalogHandler(
     private val catalogService: CatalogService
 ) {
     fun handle(): ByteArrayOutputStream {
-        // 1) Categorías + atributos
+        // 1) Categorías y cierres
         val categories = categoryRepository.findAllWithAttributes()
-        val sortedCategories = categories.sortedBy { it.sortOrder }
-        val categoryByCatId = categories.associateBy { it.categoryId }
-
-        // 2) Tabla de cierres completa → mapa ancestor → [descendants]
+            .sortedBy { it.sortOrder }
         val closures = categoryClosureRepository.findAllPairs()
-        val descendantsByCatId = closures
-            .groupBy { it.ancestorCategoryId }
+        val descendantsByCat = closures.groupBy { it.ancestorCategoryId }
             .mapValues { it.value.map { cc -> cc.descendantCategoryId } }
 
-        // 3) Asignaciones de producto → DTO ligeros
-        val assignmentDtos = categoryAssignmentRepository
+        // 2) Asignaciones y productos
+        val assignments = categoryAssignmentRepository
             .findAllProductAssignments(RelatedEntityType.PRODUCT)
-        val assignmentsByCatPk = assignmentDtos
-            .groupBy { it.categoryId }
-
-        // 4) Productos + imágenes
-        val productIds = assignmentDtos.map { it.productId }.distinct()
-        val products = productRepository.findAllByIdWithImages(productIds)
+        val assignmentsByCat = assignments.groupBy { it.categoryId }
+        val productIds = assignments.asSequence().map { it.productId }.toSet()
+        val products = productRepository.findAllByIdWithImages(productIds.toList())
         val productsById = products.associateBy { it.id }
 
-        // 5) Construir secciones en memoria
-        val sections = sortedCategories.mapNotNull { cat ->
-            // IDs internos de categoría + sus descendientes
-            val descIds = descendantsByCatId[cat.categoryId].orEmpty()
-            val allCatPk = listOf(cat.id!!) +
-                    descIds.mapNotNull { categoryByCatId[it]?.id }
+        // 3) Construir secciones con secuencias
+        val sections = categories.asSequence()
+            .mapNotNull { cat ->
+                val allCatIds = listOfNotNull(cat.id) +
+                        (descendantsByCat[cat.categoryId] ?: emptyList())
+                            .mapNotNull { cid -> categories.find { it.categoryId == cid }?.id }
 
-            val prods = allCatPk
-                .flatMap { assignmentsByCatPk[it].orEmpty() }
-                .sortedBy { it.entityOrder }
-                .mapNotNull { productsById[it.productId] }
-                .distinctBy { it.id }
-                .map { p -> CatalogProduct(p.name, p.description, p.images.firstOrNull()?.url.orEmpty()) }
+                val prods = allCatIds.asSequence()
+                    .flatMap { assignmentsByCat[it].orEmpty().asSequence() }
+                    .sortedBy { it.entityOrder }
+                    .mapNotNull { productsById[it.productId] }
+                    .distinctBy { it.id }
+                    .map { p -> CatalogProduct(p.name, p.description, p.images.firstOrNull()?.url.orEmpty()) }
+                    .toList()
 
-            if (prods.isEmpty()) null
-            else CatalogCategorySection(cat.name, cat.sortOrder, prods)
-        }
+                if (prods.isEmpty()) null else CatalogCategorySection(cat.name, cat.sortOrder, prods)
+            }
+            .toList()
 
         return catalogService.generatePdf(sections)
     }
