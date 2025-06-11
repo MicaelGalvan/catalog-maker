@@ -18,8 +18,17 @@ import javax.imageio.ImageIO
 class OpenPdfCatalogService : CatalogService {
     private val imageCache = mutableMapOf<String, ByteArray>()
     private val fallbackImageBytes: ByteArray by lazy {
-        javaClass.getResourceAsStream("/images/default.png")
-            ?.readBytes() ?: throw RuntimeException("Imagen por defecto no encontrada en /images/default.png")
+        try {
+            ImageIO.scanForPlugins()
+            val img: BufferedImage = ImageIO.read(URL("https://res.cloudinary.com/dwz22guma/image/upload/v1749646307/default_rnkizc.png"))
+            val resized = resizeImage(img, 150, 150)
+            ByteArrayOutputStream().use { out ->
+                ImageIO.write(resized, "png", out)
+                out.toByteArray()
+            }
+        } catch (e: Exception) {
+            throw RuntimeException("No se pudo cargar la imagen por defecto desde la URL", e)
+        }
     }
 
     override fun generatePdf(products: List<CatalogCategorySection>): ByteArrayOutputStream {
