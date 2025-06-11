@@ -4,13 +4,14 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.bind.annotation.CrossOrigin
 
+@CrossOrigin(origins = ["https://v0-frontend-for-backend-replacemen.vercel.app"])
 @RestController
 @RequestMapping("/api/health")
-class HealthCheckAction(
-) {
+class HealthCheckAction {
 
-    @GetMapping()
+    @GetMapping
     fun assignCategory(): ResponseEntity<String> {
         return ResponseEntity.ok("alive")
     }
