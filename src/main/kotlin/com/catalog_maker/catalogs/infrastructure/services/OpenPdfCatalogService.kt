@@ -6,7 +6,6 @@ import com.lowagie.text.*
 import com.lowagie.text.pdf.PdfPCell
 import com.lowagie.text.pdf.PdfPTable
 import com.lowagie.text.pdf.PdfWriter
-import com.lowagie.text.pdf.draw.LineSeparator
 import org.springframework.stereotype.Service
 import java.awt.Color
 import java.awt.image.BufferedImage
@@ -34,7 +33,7 @@ class OpenPdfCatalogService : CatalogService {
     override fun generatePdf(products: List<CatalogCategorySection>): ByteArrayOutputStream {
         val out = ByteArrayOutputStream()
         val document = Document(PageSize.A4, 36f, 36f, 36f, 36f)
-        PdfWriter.getInstance(document, out).apply { setFullCompression() }
+        val writer = PdfWriter.getInstance(document, out).apply { setFullCompression() }
         document.open()
 
         // Fuentes profesionales
@@ -44,6 +43,7 @@ class OpenPdfCatalogService : CatalogService {
         val descFont = Font(Font.HELVETICA, 8f, Font.NORMAL, Color.DARK_GRAY)
         val defaultImageSize = 80f
 
+        // Portada
         document.add(
             Paragraph("Catálogo de Productos", titleFont).apply {
                 alignment = Element.ALIGN_CENTER
@@ -53,51 +53,70 @@ class OpenPdfCatalogService : CatalogService {
 
         products.sortedBy { it.order }
             .forEach { section ->
-                addCategorySection(document, section, categoryFont, nameFont, descFont, defaultImageSize)
+                addCategorySection(document, writer, section, categoryFont, nameFont, descFont, defaultImageSize)
             }
 
         document.close()
         return out
     }
 
+    private fun ensureSpaceForHeader(
+        document: Document,
+        writer: PdfWriter,
+        categoryFont: Font,
+        defaultImageSize: Float
+    ) {
+        val currentPos = writer.getVerticalPosition(true)
+        val headerHeight = categoryFont.size + 12f /*padding*/ + defaultImageSize + 6f /*row padding*/
+        if (currentPos < headerHeight) {
+            document.newPage()
+        }
+    }
+
     private fun addCategorySection(
         document: Document,
+        writer: PdfWriter,
         section: CatalogCategorySection,
         categoryFont: Font,
         nameFont: Font,
         descFont: Font,
         defaultImageSize: Float
     ) {
-        document.add(
-            Paragraph(section.categoryName, categoryFont).apply {
-                alignment = Element.ALIGN_LEFT
-                spacingBefore = 12f
-                spacingAfter = 6f
-            }
-        )
-        document.add(LineSeparator().apply { lineColor = Color(200, 200, 200) })
-        document.add(Paragraph(" "))
+        // Asegura que haya espacio para header + al menos una fila
+        ensureSpaceForHeader(document, writer, categoryFont, defaultImageSize)
 
-        val columns = 4
-        val table = PdfPTable(columns).apply {
+        // Construir tabla con header (título + separador) y productos
+        val table = PdfPTable(4).apply {
             widthPercentage = 100f
-            setWidths(FloatArray(columns) { 1f })
-            defaultCell.apply {
-                border = Rectangle.NO_BORDER
-                horizontalAlignment = Element.ALIGN_CENTER
-                verticalAlignment = Element.ALIGN_TOP
-                setUseAscender(true)
-                setUseDescender(true)
-            }
+            setWidths(FloatArray(4) { 1f })
+            headerRows = 2
         }
 
+        // Header fila 1: título de la categoría (colspan=4)
+        val titleCell = PdfPCell(Paragraph(section.categoryName, categoryFont)).apply {
+            colspan = 4
+            border = Rectangle.NO_BORDER
+            paddingBottom = 6f
+            horizontalAlignment = Element.ALIGN_LEFT
+        }
+        table.addCell(titleCell)
+
+        // Header fila 2: línea separadora (colspan=4)
+        val sepCell = PdfPCell().apply {
+            colspan = 4
+            border = Rectangle.BOTTOM
+            borderWidthBottom = 1f
+            paddingBottom = 8f
+        }
+        table.addCell(sepCell)
+
+        // Agregar todos los productos, en celdas normales
         section.products.forEach { product ->
             table.addCell(buildProductCell(product, nameFont, descFont, defaultImageSize))
         }
-
-        // Rellenar celdas si hace falta
-        val rem = section.products.size % columns
-        if (rem != 0) repeat(columns - rem) {
+        // Rellenar última fila si hace falta
+        val rem = section.products.size % 4
+        if (rem != 0) repeat(4 - rem) {
             table.addCell(PdfPCell().apply { border = Rectangle.NO_BORDER })
         }
 
@@ -135,17 +154,17 @@ class OpenPdfCatalogService : CatalogService {
         card.addCell(PdfPCell(Paragraph(product.name, nameFont)).apply {
             border = Rectangle.NO_BORDER
             horizontalAlignment = Element.ALIGN_CENTER
-            setPaddingBottom(2f)
+            paddingBottom = 2f
         })
         card.addCell(PdfPCell(Paragraph(product.description, descFont)).apply {
             border = Rectangle.NO_BORDER
             horizontalAlignment = Element.ALIGN_CENTER
-            setPaddingBottom(4f)
+            paddingBottom = 4f
         })
 
         return PdfPCell().apply {
             border = Rectangle.NO_BORDER
-            setPadding(6f)
+            setPadding(6.toFloat())
             horizontalAlignment = Element.ALIGN_CENTER
             verticalAlignment = Element.ALIGN_TOP
             addElement(card)
@@ -157,7 +176,7 @@ class OpenPdfCatalogService : CatalogService {
             try {
                 ImageIO.scanForPlugins()
                 val img: BufferedImage = ImageIO.read(URL(url))
-                val resized = resizeImage(img, 150, 150)  // 150x150 max
+                val resized = resizeImage(img, 150, 150)
                 ByteArrayOutputStream().use { out ->
                     ImageIO.write(resized, "png", out)
                     out.toByteArray()
@@ -181,5 +200,4 @@ class OpenPdfCatalogService : CatalogService {
         g2d.dispose()
         return resized
     }
-
 }
