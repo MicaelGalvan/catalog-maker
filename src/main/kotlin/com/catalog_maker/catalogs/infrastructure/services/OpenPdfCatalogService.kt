@@ -90,16 +90,18 @@ class OpenPdfCatalogService : CatalogService {
         descFont: Font,
         imgSize: Float
     ) {
-        val table = PdfPTable(4).apply {
+        val cols = 3                        // ← ahora son 3 columnas
+
+        val table = PdfPTable(cols).apply {
             widthPercentage = 100f
-            setWidths(FloatArray(4) { 1f })
+            setWidths(FloatArray(cols) { 1f })
             headerRows = 2
         }
         table.addCell(PdfPCell(Paragraph(section.categoryName, categoryFont)).apply {
-            colspan = 4; border = Rectangle.NO_BORDER; paddingBottom = 6f
+            colspan = cols; border = Rectangle.NO_BORDER; paddingBottom = 6f
         })
         table.addCell(PdfPCell().apply {
-            colspan = 4; border = Rectangle.BOTTOM; borderWidthBottom = 1f; paddingBottom = 8f
+            colspan = cols; border = Rectangle.BOTTOM; borderWidthBottom = 1f; paddingBottom = 8f
         })
 
         // En paralelo, pero limitado a 4 celdas -> PTable no es thread‑safe,
@@ -109,8 +111,8 @@ class OpenPdfCatalogService : CatalogService {
             .map { buildProductCell(it, nameFont, descFont, imgSize) }
             .forEachOrdered { table.addCell(it) }
 
-        val rem = section.products.size % 4
-        repeat(if (rem == 0) 0 else 4 - rem) { table.addCell(PdfPCell().apply { border = Rectangle.NO_BORDER }) }
+        val rem = section.products.size % cols
+        repeat(if (rem == 0) 0 else cols - rem) { table.addCell(PdfPCell().apply { border = Rectangle.NO_BORDER }) }
         doc.add(table)
     }
 
@@ -124,12 +126,30 @@ class OpenPdfCatalogService : CatalogService {
         val imgBytes = imageCache.getIfPresent(prod.imageUrl) ?: byteArrayOf()
         if (imgBytes.isNotEmpty()) {
             val img = Image.getInstance(imgBytes).apply { scaleToFit(imgSize, imgSize) }
-            card.addCell(PdfPCell(img).apply { border = Rectangle.NO_BORDER; fixedHeight = imgSize })
+            card.addCell(PdfPCell(img).apply {
+                border = Rectangle.NO_BORDER
+                fixedHeight = imgSize
+                horizontalAlignment = Element.ALIGN_CENTER
+                verticalAlignment = Element.ALIGN_MIDDLE
+            })
         } else {
-            card.addCell(PdfPCell().apply { border = Rectangle.NO_BORDER; fixedHeight = imgSize })
+            card.addCell(PdfPCell().apply {
+                border = Rectangle.NO_BORDER
+                fixedHeight = imgSize
+                horizontalAlignment = Element.ALIGN_CENTER
+                verticalAlignment = Element.ALIGN_MIDDLE
+            })
         }
-        card.addCell(PdfPCell(Paragraph(prod.name, nameFont)).apply { border = Rectangle.NO_BORDER; paddingBottom = 2f })
-        card.addCell(PdfPCell(Paragraph(prod.description, descFont)).apply { border = Rectangle.NO_BORDER })
+        card.addCell(PdfPCell(Paragraph(prod.name, nameFont)).apply {
+            border = Rectangle.NO_BORDER
+            paddingBottom = 2f
+            horizontalAlignment = Element.ALIGN_CENTER
+        })
+
+        card.addCell(PdfPCell(Paragraph(prod.description, descFont)).apply {
+            border = Rectangle.NO_BORDER
+            horizontalAlignment = Element.ALIGN_CENTER
+        })
         return PdfPCell(card).apply { border = Rectangle.NO_BORDER; setPadding(6f) }
     }
 }
