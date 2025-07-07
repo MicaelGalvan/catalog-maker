@@ -3,201 +3,133 @@ package com.catalog_maker.catalogs.infrastructure.services
 import com.catalog_maker.catalogs.domain.contracts.CatalogService
 import com.catalog_maker.catalogs.domain.models.CatalogCategorySection
 import com.lowagie.text.*
-import com.lowagie.text.pdf.PdfPCell
-import com.lowagie.text.pdf.PdfPTable
-import com.lowagie.text.pdf.PdfWriter
+import com.lowagie.text.pdf.*
+import com.github.benmanes.caffeine.cache.Caffeine
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.springframework.stereotype.Service
 import java.awt.Color
-import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
-import java.net.URL
-import javax.imageio.ImageIO
+import java.time.Duration
+import java.util.concurrent.Executors
+import kotlinx.coroutines.*
 
 @Service
 class OpenPdfCatalogService : CatalogService {
-    private val imageCache = mutableMapOf<String, ByteArray>()
-    private val fallbackImageBytes: ByteArray by lazy {
-        try {
-            ImageIO.scanForPlugins()
-            val img: BufferedImage = ImageIO.read(URL("https://res.cloudinary.com/dwz22guma/image/upload/v1749646307/default_rnkizc.png"))
-            val resized = resizeImage(img, 150, 150)
-            ByteArrayOutputStream().use { out ->
-                ImageIO.write(resized, "png", out)
-                out.toByteArray()
-            }
-        } catch (e: Exception) {
-            throw RuntimeException("No se pudo cargar la imagen por defecto desde la URL", e)
-        }
-    }
 
+    /* ---------- 1.  Recursos reutilizables & thread‑pool  ---------------- */
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(Duration.ofSeconds(3))
+        .readTimeout(Duration.ofSeconds(4))
+        .followRedirects(true)
+        .build()
+
+    private val imageCache = Caffeine.newBuilder()
+        .maximumWeight(100 * 1024 * 1024)           // 100 MB
+        .weigher<String, ByteArray> { _, v -> v.size }
+        .build<String, ByteArray>()
+
+    // llamamos una sola vez
+    companion object { init { javax.imageio.ImageIO.scanForPlugins() } }
+
+    private val ioDispatcher = Executors.newFixedThreadPool(8).asCoroutineDispatcher()
+
+    /* ---------- 2.  API público  ---------------------------------------- */
     override fun generatePdf(products: List<CatalogCategorySection>): ByteArrayOutputStream {
         val out = ByteArrayOutputStream()
-        val document = Document(PageSize.A4, 36f, 36f, 36f, 36f)
-        val writer = PdfWriter.getInstance(document, out).apply { setFullCompression() }
-        document.open()
+        val doc = Document(PageSize.A4, 36f, 36f, 36f, 36f)
+        PdfWriter.getInstance(doc, out).setFullCompression()
+        doc.open()
 
-        // Fuentes profesionales
-        val titleFont = Font(Font.HELVETICA, 20f, Font.BOLD, Color(33, 37, 41))
+        val titleFont    = Font(Font.HELVETICA, 20f, Font.BOLD, Color(33, 37, 41))
         val categoryFont = Font(Font.HELVETICA, 16f, Font.BOLD, Color(60, 60, 60))
-        val nameFont = Font(Font.HELVETICA, 10f, Font.BOLD, Color.BLACK)
-        val descFont = Font(Font.HELVETICA, 8f, Font.NORMAL, Color.DARK_GRAY)
-        val defaultImageSize = 80f
+        val nameFont     = Font(Font.HELVETICA, 10f, Font.BOLD, Color.BLACK)
+        val descFont     = Font(Font.HELVETICA, 8f, Font.NORMAL, Color.DARK_GRAY)
+        val imgSize      = 80f
 
-        // Portada
-        document.add(
-            Paragraph("Catálogo de Productos", titleFont).apply {
-                alignment = Element.ALIGN_CENTER
-                spacingAfter = 20f
-            }
-        )
+        doc.add(Paragraph("Catálogo de Productos", titleFont).apply {
+            alignment = Element.ALIGN_CENTER; spacingAfter = 20f
+        })
 
-        products.sortedBy { it.order }
-            .forEach { section ->
-                addCategorySection(document, writer, section, categoryFont, nameFont, descFont, defaultImageSize)
-            }
+        /* ---------- 3.  Prefetch de todas las miniaturas en paralelo ------ */
+        runBlocking(ioDispatcher) {
+            products.flatMap { it.products }
+                .map { async { preloadImage(it.imageUrl) } }
+                .awaitAll()     // descartamos resultado: ya queda en caché
+        }
 
-        document.close()
+        /* ---------- 4.  Construcción de secciones (todavía secuencial,       */
+        /*       pero ya con todas las imágenes cacheadas)                    */
+        products.sortedBy { it.order }.forEach { section ->
+            addCategorySection(doc, section, categoryFont, nameFont, descFont, imgSize)
+        }
+
+        doc.close()
         return out
     }
 
-    private fun ensureSpaceForHeader(
-        document: Document,
-        writer: PdfWriter,
-        categoryFont: Font,
-        defaultImageSize: Float
-    ) {
-        val currentPos = writer.getVerticalPosition(true)
-        val headerHeight = categoryFont.size + 12f /*padding*/ + defaultImageSize + 6f /*row padding*/
-        if (currentPos < headerHeight) {
-            document.newPage()
+    /* ---------- 5.  Helpers  -------------------------------------------- */
+    private fun cloudinaryThumb(url: String): String =
+        url.replace("/upload/", "/upload/w_150,h_150,c_limit,q_auto,f_auto/")
+
+    private suspend fun preloadImage(url: String): ByteArray = withContext(ioDispatcher) {
+        imageCache.get(url) {
+            val req = Request.Builder().url(cloudinaryThumb(url)).build()
+            http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) byteArrayOf()
+                else resp.body!!.bytes()
+            }
         }
     }
 
     private fun addCategorySection(
-        document: Document,
-        writer: PdfWriter,
+        doc: Document,
         section: CatalogCategorySection,
         categoryFont: Font,
         nameFont: Font,
         descFont: Font,
-        defaultImageSize: Float
+        imgSize: Float
     ) {
-        // Asegura que haya espacio para header + al menos una fila
-        ensureSpaceForHeader(document, writer, categoryFont, defaultImageSize)
-
-        // Construir tabla con header (título + separador) y productos
         val table = PdfPTable(4).apply {
             widthPercentage = 100f
             setWidths(FloatArray(4) { 1f })
             headerRows = 2
         }
+        table.addCell(PdfPCell(Paragraph(section.categoryName, categoryFont)).apply {
+            colspan = 4; border = Rectangle.NO_BORDER; paddingBottom = 6f
+        })
+        table.addCell(PdfPCell().apply {
+            colspan = 4; border = Rectangle.BOTTOM; borderWidthBottom = 1f; paddingBottom = 8f
+        })
 
-        // Header fila 1: título de la categoría (colspan=4)
-        val titleCell = PdfPCell(Paragraph(section.categoryName, categoryFont)).apply {
-            colspan = 4
-            border = Rectangle.NO_BORDER
-            paddingBottom = 6f
-            horizontalAlignment = Element.ALIGN_LEFT
-        }
-        table.addCell(titleCell)
+        // En paralelo, pero limitado a 4 celdas -> PTable no es thread‑safe,
+        // así que generamos fuera y luego añadimos.
+        section.products
+            .parallelStream()
+            .map { buildProductCell(it, nameFont, descFont, imgSize) }
+            .forEachOrdered { table.addCell(it) }
 
-        // Header fila 2: línea separadora (colspan=4)
-        val sepCell = PdfPCell().apply {
-            colspan = 4
-            border = Rectangle.BOTTOM
-            borderWidthBottom = 1f
-            paddingBottom = 8f
-        }
-        table.addCell(sepCell)
-
-        // Agregar todos los productos, en celdas normales
-        section.products.forEach { product ->
-            table.addCell(buildProductCell(product, nameFont, descFont, defaultImageSize))
-        }
-        // Rellenar última fila si hace falta
         val rem = section.products.size % 4
-        if (rem != 0) repeat(4 - rem) {
-            table.addCell(PdfPCell().apply { border = Rectangle.NO_BORDER })
-        }
-
-        document.add(table)
+        repeat(if (rem == 0) 0 else 4 - rem) { table.addCell(PdfPCell().apply { border = Rectangle.NO_BORDER }) }
+        doc.add(table)
     }
 
     private fun buildProductCell(
-        product: com.catalog_maker.catalogs.domain.models.CatalogProduct,
+        prod: com.catalog_maker.catalogs.domain.models.CatalogProduct,
         nameFont: Font,
         descFont: Font,
-        defaultImageSize: Float
+        imgSize: Float
     ): PdfPCell {
-        val card = PdfPTable(1).apply {
-            widthPercentage = 100f
-            defaultCell.apply {
-                border = Rectangle.NO_BORDER
-                setPadding(4f)
-                horizontalAlignment = Element.ALIGN_CENTER
-            }
+        val card = PdfPTable(1).apply { widthPercentage = 100f }
+        val imgBytes = imageCache.getIfPresent(prod.imageUrl) ?: byteArrayOf()
+        if (imgBytes.isNotEmpty()) {
+            val img = Image.getInstance(imgBytes).apply { scaleToFit(imgSize, imgSize) }
+            card.addCell(PdfPCell(img).apply { border = Rectangle.NO_BORDER; fixedHeight = imgSize })
+        } else {
+            card.addCell(PdfPCell().apply { border = Rectangle.NO_BORDER; fixedHeight = imgSize })
         }
-
-        // Imagen
-        val imageBytes = loadImageBytes(product.imageUrl)
-        val img = Image.getInstance(imageBytes).apply {
-            alignment = Image.ALIGN_CENTER
-            scaleToFit(defaultImageSize, defaultImageSize)
-        }
-        card.addCell(PdfPCell(img).apply {
-            border = Rectangle.NO_BORDER
-            horizontalAlignment = Element.ALIGN_CENTER
-            fixedHeight = defaultImageSize
-        })
-
-        // Nombre y descripción
-        card.addCell(PdfPCell(Paragraph(product.name, nameFont)).apply {
-            border = Rectangle.NO_BORDER
-            horizontalAlignment = Element.ALIGN_CENTER
-            paddingBottom = 2f
-        })
-        card.addCell(PdfPCell(Paragraph(product.description, descFont)).apply {
-            border = Rectangle.NO_BORDER
-            horizontalAlignment = Element.ALIGN_CENTER
-            paddingBottom = 4f
-        })
-
-        return PdfPCell().apply {
-            border = Rectangle.NO_BORDER
-            setPadding(6.toFloat())
-            horizontalAlignment = Element.ALIGN_CENTER
-            verticalAlignment = Element.ALIGN_TOP
-            addElement(card)
-        }
-    }
-
-    private fun loadImageBytes(url: String): ByteArray {
-        return imageCache.getOrPut(url) {
-            try {
-                ImageIO.scanForPlugins()
-                val img: BufferedImage = ImageIO.read(URL(url))
-                val resized = resizeImage(img, 150, 150)
-                ByteArrayOutputStream().use { out ->
-                    ImageIO.write(resized, "png", out)
-                    out.toByteArray()
-                }
-            } catch (_: Exception) {
-                fallbackImageBytes
-            }
-        }
-    }
-
-    private fun resizeImage(image: BufferedImage, maxWidth: Int, maxHeight: Int): BufferedImage {
-        val width = image.width
-        val height = image.height
-        val scale = minOf(maxWidth.toFloat() / width, maxHeight.toFloat() / height, 1f)
-        val newWidth = (width * scale).toInt()
-        val newHeight = (height * scale).toInt()
-
-        val resized = BufferedImage(newWidth, newHeight, BufferedImage.TYPE_INT_ARGB)
-        val g2d = resized.createGraphics()
-        g2d.drawImage(image, 0, 0, newWidth, newHeight, null)
-        g2d.dispose()
-        return resized
+        card.addCell(PdfPCell(Paragraph(prod.name, nameFont)).apply { border = Rectangle.NO_BORDER; paddingBottom = 2f })
+        card.addCell(PdfPCell(Paragraph(prod.description, descFont)).apply { border = Rectangle.NO_BORDER })
+        return PdfPCell(card).apply { border = Rectangle.NO_BORDER; setPadding(6f) }
     }
 }
