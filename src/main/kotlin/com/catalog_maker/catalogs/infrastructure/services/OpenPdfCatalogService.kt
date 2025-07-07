@@ -43,9 +43,9 @@ class OpenPdfCatalogService : CatalogService {
 
         val titleFont    = Font(Font.HELVETICA, 20f, Font.BOLD, Color(33, 37, 41))
         val categoryFont = Font(Font.HELVETICA, 16f, Font.BOLD, Color(60, 60, 60))
-        val nameFont     = Font(Font.HELVETICA, 10f, Font.BOLD, Color.BLACK)
-        val descFont     = Font(Font.HELVETICA, 8f, Font.NORMAL, Color.DARK_GRAY)
-        val imgSize      = 80f
+        val nameFont     = Font(Font.HELVETICA, 11f, Font.BOLD, Color.BLACK)
+        val descFont     = Font(Font.HELVETICA, 9f, Font.NORMAL, Color.DARK_GRAY)
+        val imgSize      = 100f
 
         doc.add(Paragraph("Catálogo de Productos", titleFont).apply {
             alignment = Element.ALIGN_CENTER; spacingAfter = 20f
@@ -90,7 +90,7 @@ class OpenPdfCatalogService : CatalogService {
         descFont: Font,
         imgSize: Float
     ) {
-        val cols = 3                        // ← ahora son 3 columnas
+        val cols = 4
 
         val table = PdfPTable(cols).apply {
             widthPercentage = 100f
